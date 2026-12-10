@@ -7,7 +7,7 @@ from PIL import Image
 from sklearn.model_selection import train_test_split
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix
@@ -16,7 +16,7 @@ import SVM_optimizer
 import random_forest_optimizer
 DATASET_PATH = "dataset"
 IMAGE_SIZE = (128, 128)
-N_COMPONENTS = 800
+N_COMPONENTS = 60
 os.makedirs("results", exist_ok=True)
 
 # load images
@@ -49,8 +49,7 @@ scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
-n_comp = min(N_COMPONENTS, X_train.shape[0] - 1, X_train.shape[1])
-pca = PCA(n_components=n_comp)
+pca = PCA(n_components=N_COMPONENTS,random_state=42)
 X_train_pca = pca.fit_transform(X_train_scaled)
 X_test_pca = pca.transform(X_test_scaled)
 
@@ -70,27 +69,27 @@ plt.close()
 
 #classifiers
 '''
---decision tree optimization graphs
+#--decision tree optimization graphs
 decision_tree_optimizer.optimize_depth(X_train_pca,X_test_pca,y_train,y_test)
 decision_tree_optimizer.optimize_split(X_train_pca,X_test_pca,y_train,y_test)
 decision_tree_optimizer.optimize_leaf(X_train_pca,X_test_pca,y_train,y_test)
---SVM optimization graphs
+#--SVM optimization graphs
 SVM_optimizer.optimize(X_train_pca,X_test_pca,y_train,y_test)
---Random Forest optimization graphs
+#--Random Forest optimization graphs
 random_forest_optimizer.optimize_depth(X_train_pca,X_test_pca,y_train,y_test)
 random_forest_optimizer.optimize_estimator(X_train_pca,X_test_pca,y_train,y_test)
 random_forest_optimizer.optimize_leaf(X_train_pca,X_test_pca,y_train,y_test)
-'''
 
+'''
 
 models = {
     "Decision tree": DecisionTreeClassifier(criterion="gini",max_depth=10,random_state=42,class_weight="balanced"),
     "SVM": SVC(C=10,class_weight="balanced"),
-    "Random forest": RandomForestClassifier(500,max_depth=10,n_jobs=-1,random_state=42,class_weight="balanced"),
+    "Random forest": RandomForestClassifier(500,max_depth=13,n_jobs=-1,random_state=42,class_weight="balanced"),
 }
 
 
-
+#model compare
 fitted, scores = {}, {}
 print("\n== Classifier comparison (same PCA features, same split) ==")
 print(f"{'model':26s}{'train acc':>10s}{'test acc':>10s}{'macro-F1':>10s}")
@@ -103,7 +102,7 @@ for name, clf in models.items():
     fitted[name], scores[name] = pred, (tr, te, f1)
     print(f"{name:26s}{tr:10.4f}{te:10.4f}{f1:10.4f}")
 
-# ---------------- 4. details: decision tree and best model ----------------
+
 tree_name = "Decision tree"
 print(f"\n== {tree_name}: per-class results on the test set ==")
 print(classification_report(y_test, fitted[tree_name], target_names=class_names))
